@@ -60,14 +60,13 @@ final class AppState: ObservableObject {
     /// `updateTransfer` alcanzara a verla cruzar el umbral normal (ver
     /// `finalizeTransfer`).
     private var lastByteCounts: [Int32: NetworkByteMonitor.ByteCounts] = [:]
-    /// Cuántas líneas del archivo de captura de IP (ver
-    /// `ClientIPCaptureService`) ya se emparejaron con una transferencia —
-    /// las líneas llegan aproximadamente en el mismo orden que las
-    /// detecciones de `handleActivityLine`, así que se consumen en fila
-    /// (FIFO), no por ningún identificador compartido (no existe uno: el
-    /// puerto 69 no dice nada sobre a qué PID terminará asignándose la
-    /// transferencia).
-    private var consumedClientIPLines = 0
+    /// Índices de líneas del archivo de captura de IP (ver
+    /// `ClientIPCaptureService`) que ya se emparejaron con una transferencia.
+    /// Se empareja por cercanía de timestamp, no por orden de llegada: una
+    /// petición que falla al instante deja su línea sin consumir, y con un
+    /// emparejamiento FIFO la siguiente transferencia (de otro cliente)
+    /// heredaría esa IP equivocada.
+    private var consumedClientIPIndexes = Set<Int>()
 
     private enum DefaultsKey {
         static let rootPath = "rootDirectoryPath"
@@ -292,7 +291,7 @@ final class AppState: ObservableObject {
             try await serviceController.updateConfiguration(configuration)
             try await serviceController.start()
             log(.application, "Server started")
-            consumedClientIPLines = 0
+            consumedClientIPIndexes.removeAll()
             logStreamMonitor.start { [weak self] line in
                 self?.handleActivityLine(line)
             }
@@ -345,7 +344,7 @@ final class AppState: ObservableObject {
             try await serviceController.updateConfiguration(configuration)
             try await serviceController.restart()
             log(.application, "Server restarted to apply Show Client IP")
-            consumedClientIPLines = 0
+            consumedClientIPIndexes.removeAll()
             logStreamMonitor.start { [weak self] line in
                 self?.handleActivityLine(line)
             }
@@ -389,6 +388,7 @@ final class AppState: ObservableObject {
     }
 
     private func handleActivityLine(_ line: String) {
+        guard !LogStreamMonitor.isPreamble(line) else { return }
         log(.system, line)
         guard case .filenameDetected(let pid, let filename) = TransferActivityParser.parse(line: line) else { return }
         guard activeTransfers[pid] == nil else { return }
@@ -406,25 +406,30 @@ final class AppState: ObservableObject {
             transferredBytes: 0,
             speedBytesPerSecond: nil,
             status: .inProgress,
-            clientIP: nextCapturedClientIP()
+            clientIP: nextCapturedClientIP(near: Date())
         )
 
         trackTransfer(pid: pid, knownDownloadSize: knownDownloadSize)
     }
 
-    /// Empareja esta transferencia recién detectada con la siguiente línea
-    /// sin consumir del archivo de captura de IP (ver
-    /// `ClientIPCaptureService`) — no hay ningún identificador compartido
-    /// entre ambas fuentes, así que se asume orden de llegada (FIFO). `nil`
-    /// si la captura no está activa o todavía no hay una línea nueva que
-    /// corresponda (puede llegar unos milisegundos después que la detección
-    /// del nombre de archivo).
-    private func nextCapturedClientIP() -> String? {
+    /// Empareja una transferencia con la línea de captura no consumida cuyo
+    /// timestamp esté más cerca de `date` (máx. 2s). `nil` si la captura no
+    /// está activa o aún no hay una línea que corresponda (puede escribirse
+    /// unos milisegundos después de detectar el nombre de archivo).
+    private func nextCapturedClientIP(near date: Date) -> String? {
         guard configuration.isClientIPCaptureEnabled else { return nil }
         let lines = ClientIPCaptureService.readCapturedLines()
-        guard consumedClientIPLines < lines.count else { return nil }
-        defer { consumedClientIPLines += 1 }
-        return ClientIPCaptureService.parseSourceIP(from: lines[consumedClientIPLines])
+        var best: (index: Int, distance: TimeInterval)?
+        for (index, line) in lines.enumerated() where !consumedClientIPIndexes.contains(index) {
+            guard let timestamp = ClientIPCaptureService.timestamp(of: line, near: date) else { continue }
+            let distance = abs(timestamp.timeIntervalSince(date))
+            if distance <= 2, distance < (best?.distance ?? .infinity) {
+                best = (index, distance)
+            }
+        }
+        guard let best else { return nil }
+        consumedClientIPIndexes.insert(best.index)
+        return ClientIPCaptureService.parseSourceIP(from: lines[best.index])
     }
 
     /// Fuente única de verdad para una transferencia activa: progreso real,
@@ -461,7 +466,7 @@ final class AppState: ObservableObject {
         // 150ms) en vez de conformarse con el intento único al crear la
         // transferencia.
         if transfer.clientIP == nil, configuration.isClientIPCaptureEnabled {
-            transfer.clientIP = nextCapturedClientIP()
+            transfer.clientIP = nextCapturedClientIP(near: transfer.startDate)
         }
 
         if transfer.direction == nil {
@@ -541,10 +546,25 @@ final class AppState: ObservableObject {
             }
         }
 
-        if transfer.direction == nil, let knownDownloadSize {
-            transfer.direction = .download
-            transfer.transferredBytes = knownDownloadSize
-            transfer.totalBytes = knownDownloadSize
+        // Sin dirección y sin ninguna muestra de bytes: o la petición falló
+        // al instante (archivo inexistente, o existente pero no legible por
+        // `tftpd`), o fue una transferencia diminuta que ya terminó. Antes
+        // ambos casos se marcaban "Completed" — un falso éxito cuando la
+        // petición en realidad falló.
+        var requestFailure: String?
+        if transfer.direction == nil {
+            if let knownDownloadSize {
+                let fileURL = configuration.rootDirectory.appendingPathComponent(transfer.filename)
+                if fileSystemService.isPubliclyReadable(at: fileURL) {
+                    transfer.direction = .download
+                    transfer.transferredBytes = knownDownloadSize
+                    transfer.totalBytes = knownDownloadSize
+                } else {
+                    requestFailure = "Request failed — the file isn't readable by everyone"
+                }
+            } else {
+                requestFailure = "Request failed — file not found"
+            }
         }
 
         // Antes todo proceso que terminaba se marcaba "Completed", aunque el
@@ -565,8 +585,14 @@ final class AppState: ObservableObject {
             }
         }
 
+        if transfer.clientIP == nil {
+            transfer.clientIP = nextCapturedClientIP(near: transfer.startDate)
+        }
+
         transfer.endDate = Date()
-        if let incompletePercent {
+        if let requestFailure {
+            transfer.status = .failed(requestFailure)
+        } else if let incompletePercent {
             transfer.status = .failed("Incomplete — only \(incompletePercent)% was sent")
         } else {
             transfer.status = .completed

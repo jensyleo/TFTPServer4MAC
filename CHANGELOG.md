@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- Log Viewer: "Copy" and "Export…" buttons to copy the log to the clipboard or save it as a text file.
+
+### Fixed
+
+- A request that failed instantly (a file that does not exist, or one that exists but is not readable by everyone, which `tftpd` refuses to serve) was shown as "Transfer completed". It is now marked as failed with the reason.
+- A client's IP address could be attached to the wrong transfer when a request failed instantly, because addresses were matched to transfers by arrival order. They are now matched by timestamp proximity.
+- The Log Viewer no longer shows the two header lines printed by `log stream` as if they were `tftpd` entries.
+
 ## [1.1.0] - 2026-11-13
 
 ### Added

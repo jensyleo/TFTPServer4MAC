@@ -141,6 +141,27 @@ enum ClientIPCaptureService {
         return String(hostPort[..<lastDot])
     }
 
+    /// La hora (`HH:MM:SS.ffffff`, sin fecha) con que `tcpdump` encabeza cada
+    /// línea, convertida a `Date` en el día más cercano a `reference`.
+    static func timestamp(of line: String, near reference: Date) -> Date? {
+        guard let token = line.split(separator: " ", maxSplits: 1).first else { return nil }
+        let parts = token.split(separator: ":")
+        guard parts.count == 3,
+              let hour = Int(parts[0]), let minute = Int(parts[1]),
+              let seconds = Double(parts[2]) else { return nil }
+        let calendar = Calendar.current
+        guard var date = calendar.date(
+            bySettingHour: hour, minute: minute, second: Int(seconds), of: reference
+        ) else { return nil }
+        date = date.addingTimeInterval(seconds - Double(Int(seconds)))
+        if date.timeIntervalSince(reference) > 12 * 3600 {
+            date = date.addingTimeInterval(-24 * 3600)
+        } else if reference.timeIntervalSince(date) > 12 * 3600 {
+            date = date.addingTimeInterval(24 * 3600)
+        }
+        return date
+    }
+
     /// Lee las líneas del archivo de captura en el orden en que llegaron
     /// (la más vieja primero) — `AppState` las consume en ese mismo orden
     /// para emparejarlas con las transferencias detectadas, que también
@@ -158,14 +179,28 @@ enum ClientIPCaptureService {
         guard let contents = try? String(contentsOfFile: path, encoding: .utf8) else { return [] }
         let lines = contents.split(separator: "\n").map(String.init)
         var collapsed: [String] = []
-        var lastSignature: String?
+        var last: (signature: String, seconds: Double?)?
         for line in lines {
-            let signature = signature(of: line)
-            guard signature != lastSignature else { continue }
+            let current = (signature: signature(of: line), seconds: secondsOfDay(in: line))
+            // Un duplicado real del mismo paquete llega a microsegundos de
+            // distancia; dos peticiones distintas con el mismo contenido (mismo
+            // puerto de origen y largo, p. ej. dos `get` seguidos de nombres
+            // del mismo tamaño) llegan con más separación y no se fusionan.
+            if let last, last.signature == current.signature,
+               let a = last.seconds, let b = current.seconds, abs(b - a) < 0.005 {
+                continue
+            }
             collapsed.append(line)
-            lastSignature = signature
+            last = current
         }
         return collapsed
+    }
+
+    private static func secondsOfDay(in line: String) -> Double? {
+        guard let token = line.split(separator: " ", maxSplits: 1).first else { return nil }
+        let parts = token.split(separator: ":")
+        guard parts.count == 3, let h = Double(parts[0]), let m = Double(parts[1]), let sec = Double(parts[2]) else { return nil }
+        return h * 3600 + m * 60 + sec
     }
 
     /// La parte de la línea después del timestamp (`IP ... : UDP, length N`),

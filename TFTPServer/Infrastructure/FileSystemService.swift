@@ -30,6 +30,16 @@ struct FileSystemService: Sendable {
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// `tftpd` solo sirve archivos legibles por "others" (bit o+r) — un
+    /// archivo propio con permisos 600 existe y el usuario lo puede leer,
+    /// pero el daemon responde error.
+    func isPubliclyReadable(at url: URL) -> Bool {
+        guard let permissions = try? FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber else {
+            return false
+        }
+        return permissions.uint16Value & 0o004 != 0
+    }
+
     func fileSize(at url: URL) -> Int64? {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? nil
     }

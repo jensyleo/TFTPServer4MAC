@@ -31,6 +31,7 @@
 		7D828505571C8767697E8CC2 /* HelpTopic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D764A5401DB27CFE1BF1E45 /* HelpTopic.swift */; };
 		82E273E017619A96846E7AB5 /* TFTPConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDDCFF5CE5CE8464CD3AC704 /* TFTPConfiguration.swift */; };
 		895FAB784A5D7208EB533C53 /* SystemDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976EBD5BE7CC32BBBF326876 /* SystemDetectorTests.swift */; };
+		8F6C609F364113D14A21E5DD /* LogAndRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 269A022D5D4A32486859228D /* LogAndRequestTests.swift */; };
 		8FEBB4B8969CA2988BCDCB7B /* LaunchdManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57B57B1C5DCD33400FF8D8A6 /* LaunchdManager.swift */; };
 		981D657FF0C60E94D247C112 /* TFTPServiceError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 483FAAFA556BDC3132CA069B /* TFTPServiceError.swift */; };
 		A1593D1CF19506E4906BDEE4 /* NetworkInterface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897629653726BE135CBD9E4B /* NetworkInterface.swift */; };
@@ -68,6 +69,7 @@
 		002E4C4095EF020AD95D7159 /* ActiveTransfersPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveTransfersPanel.swift; sourceTree = "<group>"; };
 		07851971BAD97C382A036E78 /* TransferActivityParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferActivityParser.swift; sourceTree = "<group>"; };
 		09973E3318EA41ECE42C1ACB /* TFTPServiceControlling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TFTPServiceControlling.swift; sourceTree = "<group>"; };
+		269A022D5D4A32486859228D /* LogAndRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogAndRequestTests.swift; sourceTree = "<group>"; };
 		2D0537F7734BA5967CF3CC0E /* TFTPServiceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TFTPServiceController.swift; sourceTree = "<group>"; };
 		348ADAC0ECAFC258D0F02083 /* PathValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathValidator.swift; sourceTree = "<group>"; };
 		3800458F842A745CDA22823D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -225,6 +227,7 @@
 				F3A1733BE8C98C3B30F4BEBA /* ClientIPCaptureServiceTests.swift */,
 				C50C7BD2076CED174B039AF3 /* ConfigurationPersistenceTests.swift */,
 				6D4E02763D6A8BC46BAFE66A /* FileSystemServiceTests.swift */,
+				269A022D5D4A32486859228D /* LogAndRequestTests.swift */,
 				7D8E3D11CD47B31ABD5E1FA4 /* PathValidatorTests.swift */,
 				976EBD5BE7CC32BBBF326876 /* SystemDetectorTests.swift */,
 				BAC37DC530FE6C9A1EAE985B /* TFTPServiceManagerTests.swift */,
@@ -288,7 +291,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 				};
 			};
@@ -332,6 +335,7 @@
 				65921A313D43767471FAF546 /* ClientIPCaptureServiceTests.swift in Sources */,
 				2F0F53E49CF659931C7F6E03 /* ConfigurationPersistenceTests.swift in Sources */,
 				B6E8233E3DE2F1A42E25BDAF /* FileSystemServiceTests.swift in Sources */,
+				8F6C609F364113D14A21E5DD /* LogAndRequestTests.swift in Sources */,
 				411B2D7FF701F0BE0DB436D8 /* PathValidatorTests.swift in Sources */,
 				895FAB784A5D7208EB533C53 /* SystemDetectorTests.swift in Sources */,
 				5CD4033AABBA54E708FBD3F4 /* TFTPServiceManagerTests.swift in Sources */,
@@ -446,7 +450,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -526,7 +530,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

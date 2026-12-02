@@ -19,6 +19,11 @@ struct LogEntry: Identifiable {
     let source: LogSource
     let message: String
 
+    /// Una línea de texto plano con fecha completa, para copiar/exportar.
+    var exportLine: String {
+        "\(date.formatted(date: .numeric, time: .standard)) [\(source.rawValue)] \(message)"
+    }
+
     var formattedDate: String {
         date.formatted(date: .omitted, time: .standard)
     }

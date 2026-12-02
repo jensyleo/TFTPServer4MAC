@@ -153,7 +153,12 @@ struct DetectingTransfersPanel: View {
     var body: some View {
         if !transfers.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label("Detecting \(transfers.count) transfer\(transfers.count == 1 ? "" : "s")…", systemImage: "arrow.up.arrow.down.circle")
+                Label(
+                    allTransfersFinished
+                        ? "\(transfers.count) request\(transfers.count == 1 ? "" : "s") without a transfer"
+                        : "Detecting \(transfers.count) transfer\(transfers.count == 1 ? "" : "s")…",
+                    systemImage: "arrow.up.arrow.down.circle"
+                )
                     .font(.caption.weight(.medium))
                 // Mismo tope que los paneles de Downloads/Uploads — sin
                 // esto, un bug real encontrado en vivo (2026-09-08, 50

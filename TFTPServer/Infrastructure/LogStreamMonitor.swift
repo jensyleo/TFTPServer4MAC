@@ -14,6 +14,13 @@ import Foundation
 /// mostraba nada aunque el daemon sí estaba logueando).
 @MainActor
 final class LogStreamMonitor {
+    /// `log stream` imprime 2 líneas de encabezado propias antes de cualquier
+    /// dato real; no son eventos de `tftpd` y no deben aparecer en el log.
+    nonisolated static func isPreamble(_ line: String) -> Bool {
+        line.hasPrefix("Filtering the log data using")
+            || (line.hasPrefix("Timestamp") && line.contains("Process[PID:TID]"))
+    }
+
     private var process: Process?
     private var pipe: Pipe?
 

@@ -24,7 +24,10 @@ TFTP is still the standard way to push firmware and configuration files to netwo
 - **Cancel without re-authorizing** — the transfer process runs as your own user, not root, so cancelling is instant.
 - **Folder permission repair** — a one-click "Fix" for the most common setup mistake (an unreadable TFTP folder or parent), with no extra authorization needed.
 - **Orphaned-server protection** — if the app is force-quit while the server is running, the next launch requires you to explicitly stop the leftover daemon before continuing.
+- **Honest transfer status** — an aborted download is shown as incomplete (with the percentage actually sent) and a request for a missing or unreadable file is shown as failed, instead of a false "completed".
+- **Remembers your setup** — the chosen TFTP folder and the client IP option persist between launches.
 - **Transfer history** — a running log of every transfer this session: filename, direction, client IP, size, status, duration.
+- **Log Viewer with copy and export** — copy the log to the clipboard or save it as a text file.
 - **Built-in Help** — a searchable in-app Help window covering usage, security, and the relevant parts of the TFTP protocol (RFC 1350 and its extensions).
 
 ## Download
